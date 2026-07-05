@@ -1,0 +1,685 @@
+import React, { useState, useRef } from 'react';
+import { Download, Copy, FileText, CheckCircle, AlertCircle, ChevronLeft, Loader2, Info } from 'lucide-react';
+
+// --- ICONS COMPONENT UNTUK FOOTER ---
+const BrandIcon = ({ name, size = 20 }) => {
+  switch (name) {
+    case 'instagram':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>;
+    case 'tiktok':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>;
+    case 'facebook':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>;
+    case 'youtube':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33 2.78 2.78 0 0 0 1.94 2c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>;
+    default:
+      return null;
+  }
+};
+
+// --- DATA REFERENSI ---
+const DIMENSI_PROFIL = ["Keimanan dan Ketakwaan terhadap Tuhan YME", "Kewargaan", "Penalaran Kritis", "Kreativitas", "Kolaborasi", "Kemandirian", "Kesehatan", "Komunikasi"];
+const SARANA_PRASARANA = ["LCD Projector", "Laptop/PC", "Chromebook", "Gawai/Smartphone", "Koneksi Internet", "Youtube/Video Pembelajaran", "LKPD", "Whiteboard & Spidol", "Alat Peraga Fisik", "Buku Teks Siswa"];
+const TARGET_SISWA = ["Reguler/Tipikal", "Kesulitan Belajar", "Pencapaian Tinggi (CIBI)"];
+const MODEL_PEMBELAJARAN = ["Project Based Learning (PjBL)", "Problem Based Learning (PBL)", "Inquiry Learning", "Discovery Learning", "Kooperatif Learning", "Blended Learning", "Flipped Learning", "Contextual Teaching and Learning (CTL)", "Game Based Learning", "Model 5E"];
+const METODE_PEMBELAJARAN = ["Ceramah Interaktif", "Diskusi Kelompok", "Tanya Jawab", "Eksperimen/Praktikum", "Demonstrasi", "Studi Kasus", "Role Play", "Mind Mapping", "Presentasi"];
+const FASE_KELAS = {
+  "PAUD/TK": ["Fondasi"],
+  "SD/MI": ["A (Kelas 1-2)", "B (Kelas 3-4)", "C (Kelas 5-6)"],
+  "SMP/MTs": ["D (Kelas 7-9)"],
+  "SMA/SMK/MA": ["E (Kelas 10)", "F (Kelas 11-12)"]
+};
+
+export default function App() {
+  const [step, setStep] = useState(1); // 1: Form, 2: Loading, 3: Result
+  const [error, setError] = useState("");
+  const tableRef = useRef(null);
+
+  // Form State
+  const [formData, setFormData] = useState({
+    namaPenyusun: "", nipPenyusun: "", namaKepsek: "", nipKepsek: "",
+    namaSekolah: "", jenjang: "SD/MI", fase: "A (Kelas 1-2)", kelas: "",
+    semester: "Ganjil", tahunPelajaran: "2026/2027", mataPelajaran: "", alokasiWaktu: "2 x 45 Menit",
+    cp: "", tp: "", targetSiswa: "Reguler/Tipikal", modelPembelajaran: "Problem Based Learning (PBL)",
+    metodePembelajaran: "Diskusi Kelompok",
+    dimensiProfil: [],
+    saranaPrasarana: []
+  });
+
+  const [generatedDoc, setGeneratedDoc] = useState(null);
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === "jenjang") {
+      setFormData(prev => ({ ...prev, fase: FASE_KELAS[value][0] }));
+    }
+  };
+
+  const handleCheckboxChange = (name, value) => {
+    setFormData(prev => {
+      const currentValues = prev[name];
+      if (currentValues.includes(value)) {
+        return { ...prev, [name]: currentValues.filter(v => v !== value) };
+      } else {
+        return { ...prev, [name]: [...currentValues, value] };
+      }
+    });
+  };
+
+  const validateForm = () => {
+    if (!formData.namaPenyusun || !formData.namaSekolah || !formData.mataPelajaran || !formData.kelas || !formData.cp || !formData.tp) {
+      setError("Mohon lengkapi semua field teks yang diwajibkan (*).");
+      return false;
+    }
+    if (formData.dimensiProfil.length === 0) {
+      setError("Pilih minimal 1 Dimensi Profil Pelajar Pancasila.");
+      return false;
+    }
+    if (formData.saranaPrasarana.length === 0) {
+      setError("Pilih minimal 1 Sarana Prasarana.");
+      return false;
+    }
+    setError("");
+    return true;
+  };
+
+  // --- LOGIC GENERATOR AI SIMULASI ---
+  const generateDocument = () => {
+    if (!validateForm()) return;
+    
+    setStep(2); // Loading
+
+    setTimeout(() => {
+      // Mengkonstruksi narasi cerdas berdasarkan input
+      const doc = {
+        ...formData,
+        // B. IDENTIFIKASI
+        identifikasi: {
+          pesertaDidik: `Peserta didik kelas ${formData.kelas} secara umum memiliki gaya belajar yang beragam (visual, auditori, kinestetik). Berdasarkan pemetaan awal, mayoritas peserta didik berada pada kategori ${formData.targetSiswa.toLowerCase()}, dengan minat yang cukup baik terhadap mata pelajaran ${formData.mataPelajaran}. Pendekatan berdiferensiasi diperlukan untuk mengakomodasi kebutuhan belajar yang bervariasi.`,
+          materiFaktual: `Data, fakta, atau kejadian nyata yang relevan dengan topik ${formData.mataPelajaran} pada lingkup Capaian Pembelajaran saat ini.`,
+          materiKonseptual: `Prinsip, teori, atau konsep dasar yang mendasari pemahaman tentang tujuan pembelajaran: ${formData.tp.substring(0, 50)}...`,
+          materiProsedural: `Langkah-langkah sistematis atau tahapan kerja dalam menyelesaikan permasalahan yang berkaitan dengan materi.`,
+          materiMetakognitif: `Strategi peserta didik dalam merefleksikan proses belajar mereka sendiri, mengenali kelebihan dan kekurangan kognitif mereka terhadap topik ini.`,
+          deskripsiProfil: formData.dimensiProfil.map(p => {
+            if(p.includes("Iman") || p.includes("Ketakwaan")) return "- **Keimanan dan Ketakwaan terhadap Tuhan YME**: Menyadari kebesaran Tuhan melalui materi yang dipelajari dan menjaga etika belajar.";
+            if(p.includes("Kewargaan")) return "- **Kewargaan**: Menunjukkan kesadaran dan tanggung jawab yang positif sebagai bagian dari komunitas dan masyarakat.";
+            if(p.includes("Kritis")) return "- **Penalaran Kritis**: Mampu menganalisis informasi, mengevaluasi argumen, dan memecahkan masalah.";
+            if(p.includes("Kreativitas")) return "- **Kreativitas**: Menghasilkan karya atau gagasan orisinal dalam menyajikan pemahaman.";
+            if(p.includes("Kolaborasi")) return "- **Kolaborasi**: Bekerja sama secara aktif, berbagi peran, dan bersinergi di dalam kelompok.";
+            if(p.includes("Kemandirian")) return "- **Kemandirian**: Bertanggung jawab atas proses dan hasil belajar pribadi.";
+            if(p.includes("Kesehatan")) return "- **Kesehatan**: Menjaga keseimbangan kesehatan fisik dan kesejahteraan mental selama proses pembelajaran.";
+            if(p.includes("Komunikasi")) return "- **Komunikasi**: Menyampaikan gagasan, pikiran, atau perasaan secara jelas, efektif, dan santun.";
+            return `- **${p}**: Diintegrasikan dalam proses pembelajaran.`;
+          }).join("<br/>")
+        },
+        // C. DESAIN
+        desain: {
+          lintasDisiplin: `Materi ini terintegrasi dengan pengembangan literasi membaca, kemampuan berpikir logis matematis, dan kecakapan sosial emosional.`,
+          topik: `Eksplorasi Konsep: ${formData.tp.split(" ").slice(0,5).join(" ")}`,
+          praktikPedagogis: formData.modelPembelajaran,
+          kemitraan: `Orang tua/wali murid sebagai pendamping belajar di rumah; Narasumber ahli atau sumber literatur digital terpercaya sebagai rujukan tambahan.`,
+          lingkungan: `Fisik: Ruang kelas yang ditata melingkar/berkelompok. Virtual: Platform LMS/Grup WhatsApp. Budaya: Saling menghargai (respect) dan berani mencoba tanpa takut salah (growth mindset).`,
+          digitalTools: formData.saranaPrasarana.filter(s => s.includes("Youtube") || s.includes("Internet") || s.includes("Chromebook")).length > 0 
+            ? "Pemanfaatan media interaktif, pencarian informasi mandiri via mesin peramban, dan asesmen berbasis kuis digital (Quizziz/Wordwall)."
+            : "Pemanfaatan media luring dengan pendekatan kontekstual."
+        },
+        // E. LANGKAH PEMBELAJARAN
+        langkah: {
+          pendahuluan: `
+            <ol style="margin-top:0; padding-left:20px;">
+              <li>Guru membuka pembelajaran dengan mengucapkan <b>salam</b> dan mengajak peserta didik <b>berdoa</b> bersama.</li>
+              <li>Guru melakukan <b>presensi</b> dan mengecek kesiapan belajar peserta didik (fisik dan psikis).</li>
+              <li><i>Murojaah / Literasi 15 menit (kontekstual menyesuaikan pembiasaan sekolah).</i></li>
+              <li>Menyanyikan <b>Lagu Nasional</b> untuk menumbuhkan semangat kebangsaan.</li>
+              <li>Guru dan peserta didik menyepakati <b>Kesepakatan Kelas</b> untuk menjaga kondusifitas.</li>
+              <li>Guru mengimplementasikan teknik STOP/Mindfulness untuk <b>Keterampilan Sosial Emosional (KSE)</b> agar peserta didik fokus.</li>
+              <li>Melakukan <b>Ice Breaking</b> singkat untuk membangun antusiasme.</li>
+              <li>Guru menyampaikan <b>Tujuan Pembelajaran</b> secara jelas.</li>
+              <li>Guru mengajukan <b>Pertanyaan Pemantik HOTS (Open-Ended)</b>: <i>"Pernahkah kalian mengalami situasi di mana... Bagaimana tanggapan kalian mengenai hal tersebut?"</i></li>
+            </ol>
+          `,
+          intiMemahami: `Peserta didik melakukan pengamatan mendalam terhadap stimulasi yang diberikan (video/gambar/teks). Dalam tahap ini, sesuai dengan sintaks <b>${formData.modelPembelajaran}</b>, peserta didik mulai mengidentifikasi masalah sentral dan menggali informasi fundamental secara <i>deep learning</i> (pembelajaran mendalam).`,
+          intiMengaplikasi: `Peserta didik secara aktif dan kolaboratif mendiskusikan temuan mereka menggunakan metode <b>${formData.metodePembelajaran}</b>. Mereka menyusun strategi pemecahan masalah, merancang solusi/produk, dan mengaplikasikan konsep teori ke dalam konteks praktis yang bermakna.`,
+          intiMerefleksi: `Melalui presentasi dan <i>peer-review</i>, peserta didik mengevaluasi proses kerja mereka. Mereka mengonfirmasi pemahaman dengan melakukan silang pendapat secara kritis dan konstruktif terhadap karya kelompok lain.`,
+          penutup: `
+            <ol style="margin-top:0; padding-left:20px;">
+              <li>Guru memandu peserta didik menyusun <b>kesimpulan bersama</b> terkait materi yang dipelajari.</li>
+              <li>Melakukan <b>refleksi</b> pembelajaran (Apa yang dipelajari? Apa yang menantang? Bagaimana perasaannya?).</li>
+              <li>Guru memberikan <b>umpan balik</b> positif dan konstruktif.</li>
+              <li>Menginformasikan <b>rencana pembelajaran selanjutnya</b>.</li>
+              <li>Menutup kegiatan dengan doa dan salam.</li>
+            </ol>
+          `
+        },
+        // F. ASESMEN
+        asesmen: {
+          remedial: `Bagi peserta didik yang belum mencapai Kriteria Ketercapaian Tujuan Pembelajaran (KKTP), akan diberikan pendampingan personal atau tutor sebaya untuk mengulang materi esensial.`,
+          pengayaan: `Bagi peserta didik dengan pencapaian tinggi, diberikan tugas tambahan berupa tantangan penyelesaian kasus yang lebih kompleks (HOTS) atau memimpin proyek kelompok.`
+        },
+        // G. DIFERENSIASI
+        diferensiasi: {
+          konten: `Menyediakan berbagai format materi: teks tertulis untuk siswa visual, audio/video untuk siswa auditori, dan objek fisik/alat peraga untuk siswa kinestetik.`,
+          proses: `Siswa dengan kesiapan belajar kurang diberikan bimbingan lebih intensif (scaffolding). Siswa mandiri diberikan kebebasan mengeksplorasi sumber belajar.`,
+          produk: `Peserta didik dibebaskan memilih bentuk laporan/karya hasil diskusi sesuai minat (contoh: poster, presentasi salindia, infografis, atau mind map).`
+        }
+      };
+
+      setGeneratedDoc(doc);
+      setStep(3); // Result
+    }, 2000); // Simulasi waktu berfikir AI
+  };
+
+  // --- EXPORT & COPY FUNCTIONS ---
+  const copyToClipboard = () => {
+    if (!tableRef.current) return;
+    const range = document.createRange();
+    range.selectNode(tableRef.current);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    
+    try {
+      document.execCommand('copy');
+      window.getSelection().removeAllRanges();
+      alert("Format telah disalin! Membuka Google Docs...");
+      window.open('https://docs.google.com/document/create', '_blank');
+    } catch (err) {
+      alert("Gagal menyalin, browser Anda tidak mendukung eksekusi otomatis.");
+    }
+  };
+
+  const exportToWord = () => {
+    if (!tableRef.current) return;
+    
+    const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>RPM Document</title></head><body>";
+    const footer = "</body></html>";
+    const sourceHTML = header + tableRef.current.innerHTML + footer;
+    
+    const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+    const fileDownload = document.createElement("a");
+    document.body.appendChild(fileDownload);
+    fileDownload.href = source;
+    fileDownload.download = `RPM_${formData.mataPelajaran}_${formData.kelas}.doc`;
+    fileDownload.click();
+    document.body.removeChild(fileDownload);
+  };
+
+  // --- RENDER FORM ---
+  const renderForm = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      
+      {error && (
+        <div className="bg-red-50 text-red-600 p-4 rounded-lg mb-6 flex items-start gap-3 border border-red-200">
+          <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
+          <p className="text-sm font-medium">{error}</p>
+        </div>
+      )}
+
+      <div className="space-y-8">
+        {/* IDENTITAS UMUM */}
+        <section>
+          <h2 className="text-lg font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+            <span className="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+            Informasi Umum & Identitas
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Penyusun (Guru) *</label>
+              <input type="text" name="namaPenyusun" value={formData.namaPenyusun} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: Budi Santoso, S.Pd." />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">NIP Guru (Opsional)</label>
+              <input type="text" name="nipPenyusun" value={formData.nipPenyusun} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: 19801234 200501 1 001" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Kepala Sekolah *</label>
+              <input type="text" name="namaKepsek" value={formData.namaKepsek} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Nama Kepala Sekolah" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">NIP Kepala Sekolah (Opsional)</label>
+              <input type="text" name="nipKepsek" value={formData.nipKepsek} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="NIP Kepala Sekolah" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Sekolah *</label>
+              <input type="text" name="namaSekolah" value={formData.namaSekolah} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: SMP Negeri 1 Nusantara" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Mata Pelajaran *</label>
+              <input type="text" name="mataPelajaran" value={formData.mataPelajaran} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: Ilmu Pengetahuan Alam (IPA)" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Jenjang</label>
+              <select name="jenjang" value={formData.jenjang} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                {Object.keys(FASE_KELAS).map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Fase</label>
+              <select name="fase" value={formData.fase} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50">
+                {FASE_KELAS[formData.jenjang].map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Kelas *</label>
+              <input type="text" name="kelas" value={formData.kelas} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: VII (Tujuh) - A" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Semester & Tahun Ajaran</label>
+              <div className="flex gap-2">
+                <select name="semester" value={formData.semester} onChange={handleInputChange} className="w-1/2 border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+                <input type="text" name="tahunPelajaran" value={formData.tahunPelajaran} onChange={handleInputChange} className="w-1/2 border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Alokasi Waktu</label>
+              <input type="text" name="alokasiWaktu" value={formData.alokasiWaktu} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Contoh: 2 x 45 Menit (1 Pertemuan)" />
+            </div>
+          </div>
+        </section>
+
+        {/* KURIKULUM & TARGET */}
+        <section>
+          <h2 className="text-lg font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+            <span className="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+            Kurikulum & Tujuan
+          </h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Capaian Pembelajaran (CP) *</label>
+              <textarea name="cp" value={formData.cp} onChange={handleInputChange} rows="3" className="w-full border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" placeholder="Salin deskripsi Capaian Pembelajaran Kurikulum Merdeka di sini..."></textarea>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (TP) *</label>
+              <textarea name="tp" value={formData.tp} onChange={handleInputChange} rows="3" className="w-full border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" placeholder="Tuliskan tujuan spesifik pembelajaran (Gunakan kaidah ABCD/KKO yang terukur)..."></textarea>
+            </div>
+            
+            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <label className="block text-sm font-semibold text-slate-700 mb-3">Dimensi Profil Pelajar Pancasila (Pilih min. 1) *</label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {DIMENSI_PROFIL.map(item => (
+                  <label key={item} className="flex items-start gap-2 text-sm cursor-pointer hover:text-blue-600">
+                    <input type="checkbox" checked={formData.dimensiProfil.includes(item)} onChange={() => handleCheckboxChange('dimensiProfil', item)} className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer" />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* STRATEGI PEMBELAJARAN */}
+        <section>
+          <h2 className="text-lg font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+            <span className="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+            Strategi, Metode & Media
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Target Peserta Didik</label>
+              <select name="targetSiswa" value={formData.targetSiswa} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                {TARGET_SISWA.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Model Pembelajaran</label>
+              <select name="modelPembelajaran" value={formData.modelPembelajaran} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                {MODEL_PEMBELAJARAN.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Metode Utama</label>
+              <select name="metodePembelajaran" value={formData.metodePembelajaran} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                {METODE_PEMBELAJARAN.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <label className="block text-sm font-semibold text-slate-700 mb-3">Sarana & Prasarana (Media) *</label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {SARANA_PRASARANA.map(item => (
+                <label key={item} className="flex items-start gap-2 text-sm cursor-pointer hover:text-blue-600">
+                  <input type="checkbox" checked={formData.saranaPrasarana.includes(item)} onChange={() => handleCheckboxChange('saranaPrasarana', item)} className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer" />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <div className="mt-10 flex justify-end">
+        <button 
+          onClick={generateDocument}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center gap-2 text-lg group"
+        >
+          Generate RPM AI
+          <CheckCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+        </button>
+      </div>
+    </div>
+  );
+
+  // --- RENDER HTML TABLE DOCUMENT (WORD/DOCS READY) ---
+  const renderDocumentTable = () => {
+    if (!generatedDoc) return null;
+    const d = generatedDoc;
+    
+    // Inline styles for Word/Docs compatibility during copy-paste
+    const tableStyle = { width: '100%', borderCollapse: 'collapse', fontFamily: 'Arial, sans-serif', fontSize: '11pt', color: '#000', lineHeight: '1.5' };
+    const thStyle = { border: '1px solid black', padding: '8px', backgroundColor: '#e2e8f0', fontWeight: 'bold', textAlign: 'left', textTransform: 'uppercase' };
+    const tdStyle = { border: '1px solid black', padding: '8px', verticalAlign: 'top', textAlign: 'justify' };
+    const labelTdStyle = { ...tdStyle, width: '25%', fontWeight: 'bold', backgroundColor: '#f8fafc' };
+    const sectionHeaderTdStyle = { border: '1px solid black', padding: '10px 8px', backgroundColor: '#cbd5e1', fontWeight: 'bold', fontSize: '12pt', textAlign: 'left' };
+
+    return (
+      <div className="bg-white p-8 sm:p-12 min-h-screen overflow-x-auto shadow-sm mx-auto max-w-5xl text-black">
+        <div className="flex justify-between items-center mb-6 no-print">
+          <button onClick={() => setStep(1)} className="text-slate-600 hover:text-slate-900 flex items-center gap-2 text-sm font-medium">
+            <ChevronLeft className="w-4 h-4" /> Edit Data
+          </button>
+          <div className="flex gap-3">
+            <button onClick={copyToClipboard} className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 text-sm font-medium transition-colors">
+              <Copy className="w-4 h-4" /> Salin & Buka Docs
+            </button>
+            <button onClick={exportToWord} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors">
+              <Download className="w-4 h-4" /> Unduh Word (.doc)
+            </button>
+          </div>
+        </div>
+
+        {/* INVISIBLE WRAPPER UNTUK COPY PASTE */}
+        <div ref={tableRef} className="bg-white text-black" style={{fontFamily: 'Arial, sans-serif'}}>
+          <h2 style={{textAlign: 'center', fontSize: '14pt', fontWeight: 'bold', marginBottom: '4px'}}>RENCANA PEMBELAJARAN MENDALAM (RPM)</h2>
+          <h3 style={{textAlign: 'center', fontSize: '12pt', fontWeight: 'bold', marginBottom: '20px'}}>KURIKULUM MERDEKA</h3>
+          
+          <table style={tableStyle}>
+            <tbody>
+              {/* BAGIAN A */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>A. INFORMASI UMUM</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Nama Satuan Pendidikan</td>
+                <td style={tdStyle}>{d.namaSekolah}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Nama Guru Penyusun</td>
+                <td style={tdStyle}>{d.namaPenyusun}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Mata Pelajaran</td>
+                <td style={tdStyle}>{d.mataPelajaran}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Kelas / Fase / Semester</td>
+                <td style={tdStyle}>{d.kelas} / {d.fase} / {d.semester}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Alokasi Waktu</td>
+                <td style={tdStyle}>{d.alokasiWaktu}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Tahun Pelajaran</td>
+                <td style={tdStyle}>{d.tahunPelajaran}</td>
+              </tr>
+
+              {/* BAGIAN B */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>B. IDENTIFIKASI KEBUTUHAN BELAJAR</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>1. Karakteristik Peserta Didik</td>
+                <td style={tdStyle}>{d.identifikasi.pesertaDidik}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>2. Dimensi Profil Pelajar Pancasila</td>
+                <td style={tdStyle} dangerouslySetInnerHTML={{ __html: d.identifikasi.deskripsiProfil }}></td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>3. Pemetaan Materi Pokok</td>
+                <td style={tdStyle}>
+                  <ul style={{marginTop:0, paddingLeft:'20px'}}>
+                    <li><b>Faktual:</b> {d.identifikasi.materiFaktual}</li>
+                    <li><b>Konseptual:</b> {d.identifikasi.materiKonseptual}</li>
+                    <li><b>Prosedural:</b> {d.identifikasi.materiProsedural}</li>
+                    <li><b>Metakognitif:</b> {d.identifikasi.materiMetakognitif}</li>
+                  </ul>
+                </td>
+              </tr>
+
+              {/* BAGIAN C */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>C. DESAIN PEMBELAJARAN</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Capaian Pembelajaran (CP)</td>
+                <td style={tdStyle}><i>"{d.cp}"</i></td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Tujuan Pembelajaran (TP)</td>
+                <td style={tdStyle}><b>{d.tp}</b></td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Topik/Tema Pembelajaran</td>
+                <td style={tdStyle}>{d.desain.topik}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Integrasi Lintas Disiplin Ilmu</td>
+                <td style={tdStyle}>{d.desain.lintasDisiplin}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Praktik Pedagogis (Model)</td>
+                <td style={tdStyle}>{d.desain.praktikPedagogis} terintegrasi {d.metodePembelajaran}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Lingkungan Belajar & Kemitraan</td>
+                <td style={tdStyle}>{d.desain.lingkungan} Kemitraan: {d.desain.kemitraan}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Sarana, Prasarana & Pemanfaatan Digital</td>
+                <td style={tdStyle}>
+                  Media alat: {d.saranaPrasarana.join(", ")}.<br/>
+                  Pemanfaatan: {d.desain.digitalTools}
+                </td>
+              </tr>
+
+              {/* BAGIAN D */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>D. PETA PENGALAMAN BELAJAR MURID</td>
+              </tr>
+              <tr>
+                <td colSpan="2" style={tdStyle}>
+                  <ul style={{marginTop:0, paddingLeft:'20px'}}>
+                    <li><b>Mengalami:</b> Murid berinteraksi langsung dengan fenomena, teks, atau permasalahan otentik (Apersepsi & Pemantik).</li>
+                    <li><b>Bertanya:</b> Murid membangun rasa ingin tahu dengan merumuskan pertanyaan dari hal yang dialami.</li>
+                    <li><b>Mengeksplorasi:</b> Murid mencari informasi, menganalisis data, dan berdiskusi memecahkan masalah.</li>
+                    <li><b>Merefleksi:</b> Murid mengaitkan konsep dengan pengalaman pribadi dan mengevaluasi proses belajarnya.</li>
+                    <li><b>Mengaplikasikan:</b> Murid menghasilkan produk/karya unjuk kerja sebagai pembuktian pemahaman.</li>
+                  </ul>
+                </td>
+              </tr>
+
+              {/* BAGIAN E */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>E. LANGKAH-LANGKAH PEMBELAJARAN</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>1. Kegiatan Pendahuluan (± 15 Menit)</td>
+                <td style={tdStyle} dangerouslySetInnerHTML={{ __html: d.langkah.pendahuluan }}></td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>2. Kegiatan Inti<br/>(Deep Learning)</td>
+                <td style={tdStyle}>
+                  <p style={{marginBottom:'8px'}}><b>a. Memahami (Eksplorasi Konsep):</b></p>
+                  <p dangerouslySetInnerHTML={{ __html: d.langkah.intiMemahami }} style={{marginBottom:'12px', textAlign:'justify'}}></p>
+                  
+                  <p style={{marginBottom:'8px'}}><b>b. Mengaplikasi (Kolaborasi & Penciptaan):</b></p>
+                  <p dangerouslySetInnerHTML={{ __html: d.langkah.intiMengaplikasi }} style={{marginBottom:'12px', textAlign:'justify'}}></p>
+                  
+                  <p style={{marginBottom:'8px'}}><b>c. Merefleksi (Evaluasi & Penguatan):</b></p>
+                  <p dangerouslySetInnerHTML={{ __html: d.langkah.intiMerefleksi }} style={{textAlign:'justify'}}></p>
+                </td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>3. Kegiatan Penutup (± 15 Menit)</td>
+                <td style={tdStyle} dangerouslySetInnerHTML={{ __html: d.langkah.penutup }}></td>
+              </tr>
+
+              {/* BAGIAN F */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>F. ASESMEN PEMBELAJARAN</td>
+              </tr>
+              <tr>
+                <td colSpan="2" style={tdStyle}>
+                  <p><b>1. Asesmen Awal (Diagnostik Kognitif/Non-Kognitif):</b><br/>
+                  Diberikan di awal berupa 3 pertanyaan pemantik tertulis/lisan untuk memetakan kesiapan belajar (<i>Readiness</i>).</p>
+                  
+                  <p style={{marginTop:'10px'}}><b>2. Asesmen Formatif (Proses Pembelajaran):</b><br/>
+                  Observasi kinerja dan kolaborasi siswa menggunakan lembar observasi anekdotal (<i>assessment as and for learning</i>).</p>
+                  
+                  <p style={{marginTop:'10px'}}><b>3. Asesmen Sumatif (Akhir Tujuan Pembelajaran):</b><br/>
+                  - Indikator: Peserta didik mampu {d.tp.toLowerCase()}<br/>
+                  - Instrumen: Tes tertulis & Penilaian Produk (Rubrik)<br/>
+                  - Bentuk: 10 soal Pilihan Ganda (HOTS) dan 5 soal Esai (<i>assessment of learning</i>).</p>
+
+                  <p style={{marginTop:'10px'}}><b>4. Program Remedial & Pengayaan:</b><br/>
+                  - <b>Remedial:</b> {d.asesmen.remedial}<br/>
+                  - <b>Pengayaan:</b> {d.asesmen.pengayaan}</p>
+                </td>
+              </tr>
+
+              {/* BAGIAN G */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>G. DIFERENSIASI PEMBELAJARAN</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Diferensiasi Konten</td>
+                <td style={tdStyle}>{d.diferensiasi.konten}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Diferensiasi Proses</td>
+                <td style={tdStyle}>{d.diferensiasi.proses}</td>
+              </tr>
+              <tr>
+                <td style={labelTdStyle}>Diferensiasi Produk</td>
+                <td style={tdStyle}>{d.diferensiasi.produk}</td>
+              </tr>
+
+              {/* BAGIAN H */}
+              <tr>
+                <td colSpan="2" style={sectionHeaderTdStyle}>H. LAMPIRAN</td>
+              </tr>
+              <tr>
+                <td colSpan="2" style={tdStyle}>
+                  <ol style={{marginTop:0, paddingLeft:'20px'}}>
+                    <li><b>Lembar Kerja Peserta Didik (LKPD):</b> Tersusun sistematis memuat Judul, Tujuan, Petunjuk Kegiatan, dan Ruang Kosong untuk hasil karya/jawaban.</li>
+                    <li><b>Rubrik Penilaian:</b> Instrumen penilaian sikap (Profil Pembelajar), penilaian keterampilan (proses & produk), dan pedoman penskoran kognitif.</li>
+                    <li><b>Bahan Bacaan Guru & Peserta Didik:</b> Ringkasan materi esensial pendukung.</li>
+                    <li><b>Kumpulan 5 Soal HOTS:</b> Instrumen tantangan belajar tingkat tinggi berbasis narasi/kasus otentik.</li>
+                    <li><b>Glosarium & Daftar Pustaka:</b> Referensi buku teks {d.mataPelajaran} terbitan Kemendikdasmen, video edukasi relevan, dan jurnal ilmiah.</li>
+                  </ol>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* TANDA TANGAN */}
+          <table style={{width:'100%', marginTop:'50px', border:'none', fontFamily:'Arial, sans-serif', fontSize:'11pt'}}>
+            <tbody>
+              <tr>
+                <td style={{width:'50%', textAlign:'center', border:'none', padding:'10px'}}>
+                  Mengetahui,<br/>
+                  Kepala Sekolah<br/>
+                  <br/><br/><br/><br/>
+                  <b><u>{d.namaKepsek || "(......................................)"}</u></b><br/>
+                  {d.nipKepsek ? `NIP. ${d.nipKepsek}` : "NIP. ......................................"}
+                </td>
+                <td style={{width:'50%', textAlign:'center', border:'none', padding:'10px'}}>
+                  <br/>
+                  Guru Mata Pelajaran<br/>
+                  <br/><br/><br/><br/>
+                  <b><u>{d.namaPenyusun || "(......................................)"}</u></b><br/>
+                  {d.nipPenyusun ? `NIP. ${d.nipPenyusun}` : "NIP. ......................................"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-100 font-sans">
+      
+      {/* HEADER */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-sm">
+              <FileText className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="font-bold text-lg leading-tight text-slate-800">EduGen AI</h1>
+              <p className="text-xs text-slate-500 font-medium">Generator RPM Kurikulum Merdeka</p>
+            </div>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 text-sm text-slate-500 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+            <Info className="w-4 h-4" /> Siap Cetak & Copy ke Word/Docs
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN CONTENT */}
+      <main className="flex-grow max-w-7xl mx-auto w-full px-4 py-8">
+        
+        {step === 1 && (
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-extrabold text-slate-900 mb-3 tracking-tight">Buat Rencana Pembelajaran Mendalam</h2>
+              <p className="text-slate-600 max-w-2xl mx-auto">Isi formulir di bawah ini untuk menghasilkan dokumen RPM berstandar Kurikulum Merdeka yang profesional, terstruktur rapi, dan siap cetak.</p>
+            </div>
+            {renderForm()}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="flex flex-col items-center justify-center h-[60vh] text-center animate-in fade-in duration-500">
+            <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-6">
+              <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-2">Meracik Dokumen Pembelajaran...</h3>
+            <p className="text-slate-500 max-w-md">Menyusun pemetaan materi, menyelaraskan CP dan TP, serta merancang langkah-langkah deep learning yang bermakna.</p>
+          </div>
+        )}
+
+        {step === 3 && renderDocumentTable()}
+
+      </main>
+
+      {/* Footer yang diminta */}
+      <footer className="bg-white border-t border-slate-200 mt-auto shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-2 text-slate-800">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md">S</div>
+            <div>
+              <p className="font-extrabold text-lg leading-none">JelajahDuniaEkonomi</p>
+              <p className="text-xs text-slate-500 mt-1">&copy; 2026 BuGuruNourma creative - Media Pembelajaran Interaktif</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <a href="https://www.instagram.com/nourma_sa?igsh=YjVoY21pbGNxNzhi" className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-pink-100 hover:text-pink-600 transition-all border border-slate-200 shadow-sm"><BrandIcon name="instagram" size={18} /></a>
+            <a href="https://www.tiktok.com/@nourmasa0?_r=1&_t=ZS-97kZEKJscYq" className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-blue-100 hover:text-blue-500 transition-all border border-slate-200 shadow-sm"><BrandIcon name="tiktok" size={18} /></a>
+            <a href="https://www.facebook.com/share/1DSHjgc3uJ/" className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-100 hover:text-indigo-600 transition-all border border-slate-200 shadow-sm"><BrandIcon name="facebook" size={18} /></a>
+            <a href="https://youtube.com/@nourmasitiaisyah1636?si=N1PhQ-cq9PRe6Ekw" className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-red-100 hover:text-red-600 transition-all border border-slate-200 shadow-sm"><BrandIcon name="youtube" size={18} /></a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
